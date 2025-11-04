@@ -38,6 +38,17 @@ jobs:
     ddl_file: "ddl/insumos_bodegas_sin_integrar.sql"   # <- archivo SQL con DDL para crear la tabla (opcional)
     indexes:
       - { name: ix_ins_bodega_sin_integrar, columns: ["fecha_operacion"] }
+    post_sql:
+          inline:
+            - |
+              ALTER TABLE safetti.insumos_bodegas_sin_integrar
+              ADD COLUMN `Costo Total` DECIMAL(18,2)
+                GENERATED ALWAYS AS (
+              ROUND(
+                CAST(COALESCE(Cant,0) AS DECIMAL(18,2)) * CAST(COALESCE(Precio,0) AS DECIMAL(18,6))
+              ,2)
+              ) STORED;
+    
 
   - name: "telas_en_bodega"
     path: "Compañia 1/10 Costos/04. Telas en bodega" 
