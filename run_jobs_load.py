@@ -10,7 +10,7 @@ from storage import get_filesystem, get_root, iter_xlsx, read_file_bytes
 from excel_reader import read_excel_bytes, iter_excel_chunks
 from transform import add_fecha_operacion
 from mysql_loader import load_batch_to_mysql
-from ddl_utils import ensure_table_from_file, truncate_table, ensure_index_exists
+from ddl_utils import ensure_table_from_file, truncate_table, ensure_index_exists, run_sql, run_sql_file, run_sql_many
 
 
 
@@ -192,6 +192,22 @@ def process_job(fs, base_prefix: str, job: dict, defaults: dict):
                 columns=idx["columns"],
                 unique=idx.get("unique", False)
             )
+
+     # === Post-procesos SQL opcionales ===
+    post = job.get("post_sql")
+    if post:
+        print("    Ejecutando post_sql…")
+        ctx = {
+            "table": table
+        }
+        files = post.get("files", [])
+        inline = post.get("inline", [])
+        for f in files:
+            # Permite templating sencillo con {table}
+            sql_text = open(f, "r", encoding="utf-8").read().format(**ctx)
+            run_sql_many([s.strip() for s in sql_text.split(";") if s.strip()])
+        for s in inline:
+            run_sql(s.format(**ctx))
 
     print(f"    Resumen: encontrados={found}  procesados={processed}  errores={errs}  insertadas={inserted_total}")
 

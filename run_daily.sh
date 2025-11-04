@@ -41,7 +41,7 @@ cd "$WORKDIR"
 HB_PID=$!
 
 # Ejecuta sin buffer y con lock
-/usr/bin/flock -n "$LOCK_FILE" stdbuf -oL -eL "$VENV_PY" "$RUNNER" --skip "telas_en_bodega, Cuentas por pagar Internacionales"
+/usr/bin/flock -n "$LOCK_FILE" stdbuf -oL -eL "$VENV_PY" "$RUNNER" 
 code=$?
 
 # Apaga heartbeat

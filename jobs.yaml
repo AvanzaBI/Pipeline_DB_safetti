@@ -65,6 +65,28 @@ jobs:
     indexes:
       - { name: ix_cartera_nacional, columns: ["fecha_operacion"] }
     extract_fecha_operacion: False
+    post_sql:
+      inline:
+        - |
+          ALTER TABLE safetti.cartera_nacional
+          ADD COLUMN `1000.Creditos` DECIMAL(18,2)
+            GENERATED ALWAYS AS (ROUND(CAST(COALESCE(Creditos,0) AS DECIMAL(18,2))/1000, 2)) STORED,
+          ADD COLUMN `1000.porvencer` DECIMAL(18,2)
+            GENERATED ALWAYS AS (ROUND(CAST(COALESCE(Porvencer,0) AS DECIMAL(18,2))/1000, 2)) STORED,
+          ADD COLUMN `1000.Ven<30` DECIMAL(18,2)
+            GENERATED ALWAYS AS (ROUND(COALESCE(`Ven<30`,0)/1000, 2)) STORED,
+          ADD COLUMN `1000.Ven<60` DECIMAL(18,2)
+            GENERATED ALWAYS AS (ROUND(COALESCE(`Ven<60`,0)/1000, 2)) STORED,
+          ADD COLUMN `1000.Ven<90` DECIMAL(18,2)
+            GENERATED ALWAYS AS (ROUND(COALESCE(`Ven<90`,0)/1000, 2)) STORED,
+          ADD COLUMN `1000.Ven<120` DECIMAL(18,2)
+            GENERATED ALWAYS AS (ROUND(COALESCE(`Ven<120`,0)/1000, 2)) STORED,
+          ADD COLUMN `1000.Ven<150` DECIMAL(18,2)
+            GENERATED ALWAYS AS (ROUND(COALESCE(`Ven<150`,0)/1000, 2)) STORED,
+          ADD COLUMN `1000.mas150` DECIMAL(18,2)
+            GENERATED ALWAYS AS (ROUND(COALESCE(Masde150,0)/1000, 2)) STORED,
+          ADD COLUMN `1000.total` DECIMAL(18,2)
+            GENERATED ALWAYS AS (ROUND(COALESCE(Total,0)/1000, 2)) STORED;
 
 
   - name: "notas contables gerencia"
@@ -233,7 +255,74 @@ jobs:
     ddl_file: "ddl/cartera_exportacion.sql"   # <- archivo SQL con DDL para crear la tabla (opcional)
     indexes:
       - { name: ix_cartera_exp, columns: ["NitoCC"] } 
-    extract_fecha_operacion: False       
+    extract_fecha_operacion: False
+    post_sql:
+      inline:
+        - |
+          ALTER TABLE {table}
+          ADD COLUMN `Credito.pesos` DECIMAL(18,2)
+            GENERATED ALWAYS AS (
+              ROUND(
+                CAST(COALESCE(Creditos,0) AS DECIMAL(18,2)) * CAST(COALESCE(trm,0) AS DECIMAL(18,6))
+              ,2)
+            ) STORED,
+
+          ADD COLUMN `Por Vencer.pesos` DECIMAL(18,2)
+            GENERATED ALWAYS AS (
+              ROUND(
+                CAST(COALESCE(Porvencer,0) AS DECIMAL(18,2)) * CAST(COALESCE(trm,0) AS DECIMAL(18,6))
+              ,2)
+            ) STORED,
+
+          ADD COLUMN `Ven<30.pesos` DECIMAL(18,2)
+            GENERATED ALWAYS AS (
+              ROUND(CAST(COALESCE(`Ven<30`,0) AS DECIMAL(18,2)) * CAST(COALESCE(trm,0) AS DECIMAL(18,6)),2)
+            ) STORED,
+
+          ADD COLUMN `Ven<60.pesos` DECIMAL(18,2)
+            GENERATED ALWAYS AS (
+              ROUND(CAST(COALESCE(`Ven<60`,0) AS DECIMAL(18,2)) * CAST(COALESCE(trm,0) AS DECIMAL(18,6)),2)
+            ) STORED,
+
+          ADD COLUMN `Ven<90.pesos` DECIMAL(18,2)
+            GENERATED ALWAYS AS (
+              ROUND(CAST(COALESCE(`Ven<90`,0) AS DECIMAL(18,2)) * CAST(COALESCE(trm,0) AS DECIMAL(18,6)),2)
+            ) STORED,
+
+          ADD COLUMN `Ven<120.pesos` DECIMAL(18,2)
+            GENERATED ALWAYS AS (
+              ROUND(CAST(COALESCE(`Ven<120`,0) AS DECIMAL(18,2)) * CAST(COALESCE(trm,0) AS DECIMAL(18,6)),2)
+            ) STORED,
+
+          ADD COLUMN `Ven<150.pesos` DECIMAL(18,2)
+            GENERATED ALWAYS AS (
+              ROUND(CAST(COALESCE(`Ven<150`,0) AS DECIMAL(18,2)) * CAST(COALESCE(trm,0) AS DECIMAL(18,6)),2)
+            ) STORED,
+
+          ADD COLUMN `Masde150.pesos` DECIMAL(18,2)
+            GENERATED ALWAYS AS (
+              ROUND(CAST(COALESCE(Masde150,0) AS DECIMAL(18,2)) * CAST(COALESCE(trm,0) AS DECIMAL(18,6)),2)
+            ) STORED,
+
+          ADD COLUMN `Total.pesos` DECIMAL(18,2)
+            GENERATED ALWAYS AS (
+              ROUND(CAST(COALESCE(Totales,0) AS DECIMAL(18,2)) * CAST(COALESCE(trm,0) AS DECIMAL(18,6)),2)
+            ) STORED,
+
+          ADD COLUMN `Total.pesos.1000` DECIMAL(18,2)
+            GENERATED ALWAYS AS (
+              ROUND(
+                (CAST(COALESCE(Totales,0) AS DECIMAL(18,2)) * CAST(COALESCE(trm,0) AS DECIMAL(18,6))) / 1000
+              ,2)
+            ) STORED,
+
+          ADD COLUMN `vencido.exp.usd` DECIMAL(18,2)
+            GENERATED ALWAYS AS (
+              ROUND(
+                COALESCE(`Ven<30`,0) + COALESCE(`Ven<60`,0) + COALESCE(`Ven<90`,0)
+                + COALESCE(`Ven<120`,0) + COALESCE(`Ven<150`,0) + COALESCE(Masde150,0)
+              ,2)
+            ) STORED;      
 
   - name: "Presupuesto Ventas"
     path: "Compañia 1/8. Archivos de Configuracion/02. Presupuestos/01. Presupuesto Ventas"
