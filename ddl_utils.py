@@ -88,3 +88,31 @@ def ensure_index_exists(table: str, index_name: str, columns: list[str], unique:
                 cur.execute(f"CREATE {unique_sql}INDEX {index_name} ON {table} ({cols_sql})")
     finally:
         conn.close()
+
+def run_sql(sql: str, params: tuple | None = None):
+    conn = _conn()
+    try:
+        with conn.cursor() as cur:
+            cur.execute(sql, params or ())
+        conn.commit()
+    finally:
+        conn.close()
+
+def run_sql_many(statements: list[str]):
+    conn = _conn()
+    try:
+        with conn.cursor() as cur:
+            for stmt in statements:
+                if stmt.strip():
+                    cur.execute(stmt)
+        conn.commit()
+    finally:
+        conn.close()
+
+def run_sql_file(path: str):
+    if not os.path.isfile(path):
+        raise FileNotFoundError(f"SQL no encontrado: {path}")
+    sql_text = open(path, "r", encoding="utf-8").read()
+    # Divide por ; respetando casos sencillos
+    parts = [s.strip() for s in sql_text.split(";") if s.strip()]
+    run_sql_many(parts)
