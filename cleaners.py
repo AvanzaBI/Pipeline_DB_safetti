@@ -88,3 +88,16 @@ def coerce_decimal_column(df: pd.DataFrame, column: str) -> dict:
         "changed": changed,
         "dtype": str(df[column].dtype),
     }
+
+def drop_unnamed_cols(df: pd.DataFrame) -> pd.DataFrame:
+    # nombres a string
+    df.columns = [str(c) for c in df.columns]
+    # fuera columnas totalmente vacías
+    df = df.dropna(axis=1, how='all')
+    # fuera columnas tipo Unnamed: N
+    unnamed = df.columns.str.match(r'^Unnamed:\s*\d+$', flags=re.IGNORECASE)
+    df = df.loc[:, ~unnamed]
+    # fuera columnas con nombre vacío o 'None'/'nan'
+    bad = df.columns.isin(['', 'None', 'nan'])
+    df = df.loc[:, ~bad]
+    return df

@@ -6,7 +6,7 @@ from storage import get_filesystem, get_root, iter_xlsx, read_file_bytes
 
 # --- TARGETS ---
 DEFAULT_TARGETS = [
-    "CODCONCILI",
+    "Centro de Costos",
     # Los 'Unnamed' los detectamos con regex, no es necesario listarlos todos
 ]
 # Permite override por variable de entorno (separado por comas)
@@ -27,11 +27,11 @@ TARGETS_NORM = set(norm(t) for t in TARGETS)
 
 # --- Params de ruta/lectura ---
 BASE_PREFIX = os.getenv("BASE_PREFIX", "busint/safetti/input")
-JOB_SUBPATH = os.getenv("JOB_SUBPATH", "Compañia 1/3. Cuentas por Cobrar/03. Notas contables gerencia")
+JOB_SUBPATH = os.getenv("JOB_SUBPATH", "Compañia 1/4. Cuentas por Pagar/02. Cuentas por pagar internacionales")
 
 # Hojas: ALL para recorrer todas; o pasa un nombre/índice concreto
 SHEET_SELECTOR = os.getenv("SHEET_NAME", "ALL")  # "ALL" | "0" | "Sheet1" ...
-SKIPROWS_TRY = [int(x) for x in os.getenv("SKIPROWS_TRY", "0,1,2,3,4,5,6,7,8").split(",")]
+SKIPROWS_TRY = [int(x) for x in os.getenv("SKIPROWS_TRY", "0").split(",")]
 
 def sheet_list(xls: pd.ExcelFile):
     if isinstance(SHEET_SELECTOR, str) and SHEET_SELECTOR.upper() == "ALL":

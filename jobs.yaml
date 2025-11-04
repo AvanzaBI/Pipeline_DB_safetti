@@ -216,7 +216,7 @@ jobs:
     allowed_exts: ["xlsx"]
     replace_mode: "truncate"
     batch_rows: 100000
-    drop_columns: []
+    drop_columns: ["Unnamed: 8"]
     ddl_file: "ddl/cxp_internacional.sql"   # <- archivo SQL con DDL para crear la tabla (opcional)
     indexes:
       - { name: ix_bcxp_internacional, columns: ["Nombre"] } 
@@ -249,3 +249,29 @@ jobs:
       - { name: ix_presupuesto_ventas, columns: ["Vendedor-punto"] } 
     extract_fecha_operacion: false       
 
+  - name: "Seguimiento a lotes vigentes"
+    path: "Compañia 1/10 Costos/14. Seguimiento a lotes vigentes"
+    table: "safetti.seguimiento_lotes_vigentes"
+    sheet_name: 0
+    skiprows: 0
+    allowed_exts: ["xlsx"]
+    replace_mode: "truncate"
+    batch_rows: 100000
+    drop_columns: ["Instrucciones","Observacion Lote"]
+    ddl_file: "ddl/seguimiento_lotes_vigentes.sql"   # <- archivo SQL con DDL para crear la tabla (opcional)
+    indexes:
+      - { name: ix_seguimiento_lotes_vigentes, columns: ["Nomlote"] } 
+
+
+  - name: "Seguimiento a procesos lotes vigentes"
+    path: "Compañia 1/10 Costos/15. Seguimiento a procesos lotes vigentes"
+    table: "safetti.seguimiento_procesos_lotes_vigentes"
+    sheet_name: 0
+    skiprows: 0
+    allowed_exts: ["xlsx"]
+    replace_mode: "truncate"
+    batch_rows: 100000
+    drop_columns: []
+    ddl_file: "ddl/seguimiento_procesos_lotes_vigentes.sql"   # <- archivo SQL con DDL para crear la tabla (opcional)
+    indexes:
+      - { name: ix_seguimiento_procesos_lotes_vigentes, columns: ["Numlote"] } 

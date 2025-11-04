@@ -11,6 +11,18 @@ from openpyxl import load_workbook
 class ExcelReadError(RuntimeError):
     pass
 
+def drop_unnamed_cols(df: pd.DataFrame) -> pd.DataFrame:
+    # Normaliza nombres a string
+    df.columns = [str(c) for c in df.columns]
+    # Marca columnas tipo 'Unnamed: 8', 'Unnamed: 0', '', 'None'
+    mask_unnamed = df.columns.str.match(r'^(Unnamed: \d+)?$') | df.columns.isin(['', 'None', 'nan'])
+    # Si están completamente vacías, fuera
+    drop_allnan = mask_unnamed & df.isna().all(axis=0)
+    df = df.loc[:, ~drop_allnan]
+    # Si queda alguna 'Unnamed' con datos, renómbrala o bórrala según tu layout
+    still_unnamed = df.columns.str.match(r'^Unnamed: \d+$')
+    df = df.loc[:, ~still_unnamed]
+    return df
 
 def iter_excel_chunks(xls_bytes: bytes, sheet_name=0, skiprows=0, chunk_rows=50000):
     """

@@ -1,6 +1,4 @@
 CREATE TABLE IF NOT EXISTS cartera_nacional (
-    NitoCC VARCHAR(50),
->>>>>>> f116724 (init: estructura Safetti ETL)
     NOMBRE VARCHAR(100),
     Creditos INT,
     Porvencer INT,

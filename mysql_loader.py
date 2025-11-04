@@ -12,6 +12,24 @@ from pymysql.constants import CLIENT
 # Usa el certificado que descargaste antes
 SSL_CA = os.path.expanduser("~/DigiCertGlobalRootG2.crt.pem")
 
+def _get_table_columns(conn, table):
+    with conn.cursor() as c:
+        c.execute(f"SHOW COLUMNS FROM `{table}`")
+        return [row[0] for row in c.fetchall()]
+
+def _align_df_to_table(conn, df, table):
+    tbl_cols = _get_table_columns(conn, table)
+    # Mantén solo intersección y en el orden de la tabla
+    keep = [c for c in tbl_cols if c in df.columns]
+    missing_in_df = [c for c in tbl_cols if c not in df.columns]
+    extra_in_df   = [c for c in df.columns if c not in tbl_cols]
+    if extra_in_df:
+        print(f"[WARN] Columnas extra en DF ignoradas: {extra_in_df}")
+    if missing_in_df:
+        print(f"[WARN] Columnas faltantes respecto a la tabla: {missing_in_df}")
+    return df[keep], keep
+
+
 def _coerce_for_mysql(value):
     """Convierte valores de pandas/numpy a tipos nativos seguros para PyMySQL."""
     # NaN / NA -> None
