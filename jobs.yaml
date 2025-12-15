@@ -42,6 +42,9 @@ jobs:
           inline:
             - |
               ALTER TABLE safetti.insumos_bodegas_sin_integrar
+              DROP COLUMN `Costo Total`;
+            - |
+              ALTER TABLE safetti.insumos_bodegas_sin_integrar
               ADD COLUMN `Costo Total` DECIMAL(18,2)
                 GENERATED ALWAYS AS (
               ROUND(
@@ -70,7 +73,7 @@ jobs:
     skiprows: 0
     allowed_exts: ["xlsx"]
     replace_mode: "truncate"
-    batch_rows: 100000
+    batch_rows: 10000
     drop_columns: ["Direccion", "Telefono", "Celular"]
     ddl_file: "ddl/cartera_nacional.sql"   # <- archivo SQL con DDL para crear la tabla (opcional)
     indexes:
@@ -79,6 +82,27 @@ jobs:
     post_sql:
       inline:
         - |
+
+          ALTER TABLE safetti.cartera_nacional DROP COLUMN `1000.Creditos`;
+        - |
+          ALTER TABLE safetti.cartera_nacional DROP COLUMN `1000.porvencer`;
+        - |
+          ALTER TABLE safetti.cartera_nacional DROP COLUMN `1000.Ven<30`;
+        - |
+          ALTER TABLE safetti.cartera_nacional DROP COLUMN `1000.Ven<60`;
+        - |
+          ALTER TABLE safetti.cartera_nacional DROP COLUMN `1000.Ven<90`;
+        - |
+          ALTER TABLE safetti.cartera_nacional DROP COLUMN `1000.Ven<120`;
+        - |
+          ALTER TABLE safetti.cartera_nacional DROP COLUMN `1000.Ven<150`;
+        - |
+          ALTER TABLE safetti.cartera_nacional DROP COLUMN `1000.mas150`;
+        - |
+          ALTER TABLE safetti.cartera_nacional DROP COLUMN `1000.total`;
+
+        - |
+
           ALTER TABLE safetti.cartera_nacional
           ADD COLUMN `1000.Creditos` DECIMAL(18,2)
             GENERATED ALWAYS AS (ROUND(CAST(COALESCE(Creditos,0) AS DECIMAL(18,2))/1000, 2)) STORED,
@@ -148,7 +172,7 @@ jobs:
     allowed_exts: ["xlsx"]
     replace_mode: "truncate"
     batch_rows: 100000
-    drop_columns: ["CodbarraExt","CodbarraInt","CodbarraMues","email","telefono","celular","Obs en Fact"]
+    drop_columns: ["CodbarraExt","CodbarraInt","CodbarraMues","email","telefono","celular","Obs en Fact","Recogido en Tienda","Despacho Entregado"]
     ddl_file: "ddl/ventas_pos3.sql"   # <- archivo SQL con DDL para crear la tabla (opcional)
     indexes:
       - { name: ix_ventas_pos3, columns: ["Nfact"] }
@@ -163,7 +187,7 @@ jobs:
     allowed_exts: ["xlsx"]
     replace_mode: "truncate"
     batch_rows: 100000
-    drop_columns: ["CTPUC","Otros"]
+    drop_columns: ["CTPUC","Otros","Npago"]
     ddl_file: "ddl/ventas_por_conceptos_gerencia.sql"   # <- archivo SQL con DDL para crear la tabla (opcional)
     indexes:
       - { name: ix_venta_conceptos_gerencia, columns: ["fecha_operacion"] }
@@ -254,7 +278,7 @@ jobs:
     indexes:
       - { name: ix_bcxp_internacional, columns: ["Nombre"] } 
 
-  - name: "Cartera exportacion"
+  - name: "cartera exportacion"
     path: "Compañia 1/3. Cuentas por Cobrar/02. Cartera Exportacion"
     table: "safetti.cartera_exportacion"
     sheet_name: 0
@@ -269,14 +293,21 @@ jobs:
     extract_fecha_operacion: False
     post_sql:
       inline:
+          
         - |
-          ALTER TABLE {table}
-          ADD COLUMN `Credito.pesos` DECIMAL(18,2)
-            GENERATED ALWAYS AS (
-              ROUND(
-                CAST(COALESCE(Creditos,0) AS DECIMAL(18,2)) * CAST(COALESCE(trm,0) AS DECIMAL(18,6))
-              ,2)
-            ) STORED,
+          ALTER TABLE safetti.cartera_exportacion
+          DROP COLUMN `Por Vencer.pesos`,
+          DROP COLUMN `Ven<30.pesos`,
+          DROP COLUMN `Ven<60.pesos`,
+          DROP COLUMN `Ven<90.pesos`,
+          DROP COLUMN `Ven<120.pesos`,
+          DROP COLUMN `Ven<150.pesos`,
+          DROP COLUMN `Masde150.pesos`,
+          DROP COLUMN `Total.pesos`,
+          DROP COLUMN `Total.pesos.1000`,
+          DROP COLUMN `vencido.exp.usd`;
+        - |
+          ALTER TABLE safetti.cartera_exportacion
 
           ADD COLUMN `Por Vencer.pesos` DECIMAL(18,2)
             GENERATED ALWAYS AS (
@@ -328,12 +359,14 @@ jobs:
             ) STORED,
 
           ADD COLUMN `vencido.exp.usd` DECIMAL(18,2)
-            GENERATED ALWAYS AS (
-              ROUND(
-                COALESCE(`Ven<30`,0) + COALESCE(`Ven<60`,0) + COALESCE(`Ven<90`,0)
-                + COALESCE(`Ven<120`,0) + COALESCE(`Ven<150`,0) + COALESCE(Masde150,0)
-              ,2)
-            ) STORED;      
+          GENERATED ALWAYS AS (
+            ROUND(
+              COALESCE(`Ven<30`,0) + COALESCE(`Ven<60`,0) + COALESCE(`Ven<90`,0)
+              + COALESCE(`Ven<120`,0) + COALESCE(`Ven<150`,0) + COALESCE(Masde150,0)
+            ,2)
+          ) STORED;
+
+
 
   - name: "Presupuesto Ventas"
     path: "Compañia 1/8. Archivos de Configuracion/02. Presupuestos/01. Presupuesto Ventas"
@@ -375,3 +408,46 @@ jobs:
     ddl_file: "ddl/seguimiento_procesos_lotes_vigentes.sql"   # <- archivo SQL con DDL para crear la tabla (opcional)
     indexes:
       - { name: ix_seguimiento_procesos_lotes_vigentes, columns: ["Numlote"] } 
+
+  - name: "Maestro de Referencias"
+    path: "Compañia 1/2. Maestro Referencias"
+    table: "safetti.maestro_referencias"
+    sheet_name: 0
+    skiprows: 0
+    allowed_exts: ["xlsx"]
+    replace_mode: "truncate"
+    batch_rows: 100000
+    drop_columns: []
+    ddl_file: "ddl/maestro_referencias.sql"   # <- archivo SQL con DDL para crear la tabla (opcional)
+    indexes:
+      - { name: ix_sku, columns: ["SKU"] }
+    extract_fecha_operacion: false 
+
+  - name: "Notas contables costos"
+    path: "Compañia 1/1. Contabilidad/4. Notas Contables - Centro de costos"
+    table: "safetti.notas_contables_costos"
+    sheet_name: 0
+    skiprows: 0
+    allowed_exts: ["xlsx"]
+    replace_mode: "truncate"
+    batch_rows: 100000
+    drop_columns: []
+    ddl_file: "ddl/notas_contables_costos.sql"   # <- archivo SQL con DDL para crear la tabla (opcional)
+    indexes:
+      - { name: ix_ncc, columns: ["NComprobante"] }
+    extract_fecha_operacion: false 
+
+  - name: "Terceros V1"
+    path: "Compañia 1/8. Archivos de Configuracion/Terceros"
+    table: "safetti.terceros_v1"
+    sheet_name: 0
+    skiprows: 0
+    allowed_exts: ["xlsx"]
+    replace_mode: "truncate"
+    batch_rows: 100000
+    drop_columns: []
+    ddl_file: "ddl/terceros_v1.sql"   # <- archivo SQL con DDL para crear la tabla (opcional)
+    indexes:
+      - { name: ix_ter, columns: ["Nombre"] }
+    extract_fecha_operacion: false 
+

@@ -26,7 +26,6 @@ def process_job(fs, base_prefix: str, job: dict, defaults: dict):
     batch_rows  = int(job.get("batch_rows", defaults["batch_rows"]))
     drop_cols   = list(job.get("drop_columns", []))
     select_cols = job.get("select_columns")  # opcional: orden exacto de columnas
-
     # Flags de control adicionales
     extract_fecha = job.get("extract_fecha_operacion", True)
     stream_excel  = bool(job.get("stream_excel", False))
