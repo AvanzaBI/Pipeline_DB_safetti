@@ -32,6 +32,10 @@ def process_job(fs, base_prefix: str, job: dict, defaults: dict):
     chunk_rows    = int(job.get("chunk_rows", batch_rows))  # por defecto usa tamaño de lote
     use_ldli      = bool(job.get("use_load_data_infile", False))
     create_idx_end = bool(job.get("create_indexes_at_end", False))
+    rename_map      = job.get("rename_map", {}) or {}
+    type_overrides  = job.get("type_overrides", {}) or {}
+    sync_schema     = bool(job.get("sync_schema", True))
+    align_to_table  = bool(job.get("align_to_table", True))
 
     root = get_root(base_prefix, subpath)
     print(f"\n==> Job: {name}")
@@ -122,7 +126,10 @@ def process_job(fs, base_prefix: str, job: dict, defaults: dict):
                             df_batch,
                             table,
                             column_list=column_list_for_loader,
-                            use_load_data_infile=use_ldli
+                            use_load_data_infile=use_ldli,
+                            sync_schema=sync_schema,
+                            type_overrides=type_overrides,
+                            align_to_table=align_to_table
                         )
                         inserted_total += inserted
                         print(f"    ✔ Lote cargado: {inserted} filas (archivos acumulados: {processed})")
@@ -138,6 +145,8 @@ def process_job(fs, base_prefix: str, job: dict, defaults: dict):
                     except Exception:
                         if job.get("extract_fecha_operacion", True):
                             raise
+                if rename_map:
+                    df = df.rename(columns=rename_map)
 
                 if drop_cols:
                     present = [c for c in drop_cols if c in df.columns]
@@ -149,6 +158,7 @@ def process_job(fs, base_prefix: str, job: dict, defaults: dict):
                     if missing:
                         raise ValueError(f"Faltan columnas requeridas {missing} en {basefile}")
                     df = df[select_cols]
+                
 
                 buffer.append(df)
                 buffered_rows += len(df)
@@ -160,7 +170,10 @@ def process_job(fs, base_prefix: str, job: dict, defaults: dict):
                         df_batch,
                         table,
                         column_list=column_list_for_loader,
-                        use_load_data_infile=use_ldli
+                        use_load_data_infile=use_ldli,
+                        sync_schema=sync_schema,
+                        type_overrides=type_overrides,
+                        align_to_table=align_to_table
                     )
                     inserted_total += inserted
                     print(f"    ✔ Lote cargado: {inserted} filas (archivos acumulados: {processed})")
@@ -177,8 +190,12 @@ def process_job(fs, base_prefix: str, job: dict, defaults: dict):
             df_batch,
             table,
             column_list=column_list_for_loader,
-            use_load_data_infile=use_ldli
+            use_load_data_infile=use_ldli,
+            sync_schema=sync_schema,
+            type_overrides=type_overrides,
+            align_to_table=align_to_table
         )
+
         inserted_total += inserted
         print(f"    ✔ Lote final: {inserted} filas")
 

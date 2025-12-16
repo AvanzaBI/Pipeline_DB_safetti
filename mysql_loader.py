@@ -8,6 +8,7 @@ import datetime as dt
 import pandas as pd
 import pymysql
 from pymysql.constants import CLIENT
+import re
 
 # Usa el certificado que descargaste antes
 SSL_CA = os.path.expanduser("~/DigiCertGlobalRootG2.crt.pem")
@@ -186,6 +187,9 @@ def load_batch_to_mysql(
     *,
     use_load_data_infile: bool = False,
     line_ending: str = "\n",
+    sync_schema: bool = True,
+    type_overrides: dict | None = None,
+    align_to_table: bool = True
 ) -> int:
     r"""
     Carga masiva un DataFrame a MySQL.
@@ -211,7 +215,23 @@ def load_batch_to_mysql(
         df_to_insert = df.copy()
 
     conn = get_mysql_conn()
+    type_overrides = type_overrides or {}
 
+    type_overrides = type_overrides or {}
+
+    schema, tbl = _split_schema_table(table)
+    if not schema:
+        raise ValueError(f"Table sin schema: {table}")
+
+    if sync_schema:
+        add_missing_cols(conn, schema, tbl, df_to_insert.columns, type_overrides)
+
+    if align_to_table:
+        table_cols = fetch_table_cols(conn, schema, tbl)
+        insert_cols = [c for c in table_cols if c in df_to_insert.columns]
+        df_to_insert = df_to_insert[insert_cols]
+        column_list = insert_cols
+        
     # Camino turbo: LOAD DATA LOCAL INFILE
     if use_load_data_infile:
         tmp_path = _df_to_temp_csv(df_to_insert, line_ending=line_ending)
@@ -257,3 +277,61 @@ def load_batch_to_mysql(
     total = _insert_executemany(conn, df_to_insert, table, column_list, chunk_size=10000)
     return total
 
+
+
+
+def _clean_cols(df: pd.DataFrame) -> pd.DataFrame:
+    df = df.copy()
+    df.columns = [re.sub(r"\s+", " ", str(c).strip()) for c in df.columns]
+    return df
+
+def apply_rename_map(df: pd.DataFrame, rename_map: dict) -> pd.DataFrame:
+    df = _clean_cols(df)
+    return df.rename(columns=rename_map or {})
+
+def fetch_table_cols(conn, schema: str, table: str) -> list[str]:
+    q = """
+    SELECT COLUMN_NAME
+    FROM information_schema.COLUMNS
+    WHERE TABLE_SCHEMA=%s AND TABLE_NAME=%s
+    ORDER BY ORDINAL_POSITION
+    """
+    with conn.cursor() as cur:
+        cur.execute(q, (schema, table))
+        return [r[0] for r in cur.fetchall()]
+
+def add_missing_cols(conn, schema: str, table: str, df_cols, type_overrides=None):
+
+    type_overrides = type_overrides or {}
+
+    existing = set(fetch_table_cols(conn, schema, table))
+
+    missing = []
+    for c in df_cols:
+        if c not in existing:
+            missing.append(c)
+
+    if not missing:
+        return
+
+    with conn.cursor() as cur:
+        for c in missing:
+            col_type = type_overrides.get(c, "VARCHAR(255) NULL")
+            try:
+                cur.execute(
+                    f"ALTER TABLE `{schema}`.`{table}` ADD COLUMN `{c}` {col_type};"
+                )
+                existing.add(c)
+            except pymysql.err.OperationalError as e:
+                if e.args and e.args[0] == 1060:
+                    print(f"[WARN] Columna ya existe, se omite: {c}")
+                    continue
+                raise
+    conn.commit()
+
+def align_df_to_table(df: pd.DataFrame, table_cols: list[str]) -> pd.DataFrame:
+    df = df.copy()
+    for c in table_cols:
+        if c not in df.columns:
+            df[c] = None
+    return df[table_cols]

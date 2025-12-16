@@ -79,6 +79,54 @@ jobs:
     indexes:
       - { name: ix_cartera_nacional, columns: ["fecha_operacion"] }
     extract_fecha_operacion: False
+    rename_map:
+      "Nit Cliente": "NitoCC"
+      "Razon Social": "NOMBRE"
+      "Razón Social": "NOMBRE"
+      "Valor Credito": "Creditos"
+      "Valor Crédito": "Creditos"
+      "Valor por Vencer": "Porvencer"
+      "Valor vencido menor o igual a 30 días": "Ven<30"
+      "Valor vencido menor o igual a 30 dias": "Ven<30"
+      "Valor vencido menor o igual a 60 días": "Ven<60"
+      "Valor vencido menor o igual a 60 dias": "Ven<60"
+      "Valor vencido menor o igual a 90 días": "Ven<90"
+      "Valor vencido menor o igual a 90 dias": "Ven<90"
+      "Valor vencido menor o igual a 120 días": "Ven<120"
+      "Valor vencido menor o igual a 120 dias": "Ven<120"
+      "Valor vencido menor o igual a 150 días": "Ven<150"
+      "Valor vencido menor o igual a 150 dias": "Ven<150"
+      "Varlo vencido a mas de 150": "masde150"
+      "Valor Total": "Total"
+      "Fecha de Corte": "Fecha"
+      "Num Fact": "NFACT"
+      "Fecha Inicial": "Fechaini"
+      "Fecha Final": "Fechafin"
+      "Dias Fact": "DiasFact"
+      "Días Fact": "DiasFact"
+      "Dias Vencimiento": "DiasVen"
+      "Días Vencimiento": "DiasVen"
+      "Cod Vendedor": "NCodVen"
+      "Cód Vendedor": "NCodVen"
+      "Vendedor": "NombreVendedor"
+      "Clase de Cliente": "Clase"
+      "Cod Concepto": "ConcDig"
+      "Cód Concepto": "ConcDig"
+      "Nombre Comercial": "Nombre Corto"
+      "Codigo Cliente": "CODIGO"
+      "Código Cliente": "CODIGO"
+      "Valor Original": "Voriginal"
+      "Tipo Cliente": "tipo_cliente"
+      "Pais": "pais"
+      "País": "pais"
+      "Concepto Digitacion": "concepto_digitacion"
+      "Concepto Digitación": "concepto_digitacion"
+
+    type_overrides:
+      tipo_cliente: "VARCHAR(50) NULL"
+      pais: "VARCHAR(50) NULL"
+      concepto_digitacion: "VARCHAR(255) NULL"
+
     post_sql:
       inline:
         - |
@@ -119,7 +167,7 @@ jobs:
           ADD COLUMN `1000.Ven<150` DECIMAL(18,2)
             GENERATED ALWAYS AS (ROUND(COALESCE(`Ven<150`,0)/1000, 2)) STORED,
           ADD COLUMN `1000.mas150` DECIMAL(18,2)
-            GENERATED ALWAYS AS (ROUND(COALESCE(Masde150,0)/1000, 2)) STORED,
+            GENERATED ALWAYS AS (ROUND(COALESCE(masde150,0)/1000, 2)) STORED,
           ADD COLUMN `1000.total` DECIMAL(18,2)
             GENERATED ALWAYS AS (ROUND(COALESCE(Total,0)/1000, 2)) STORED;
 

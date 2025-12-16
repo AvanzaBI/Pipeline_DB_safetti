@@ -6,7 +6,7 @@ from storage import get_filesystem, get_root, iter_xlsx, read_file_bytes
 
 # --- TARGETS ---
 DEFAULT_TARGETS = [
-    "Npago","FechaPago"
+    "Tipo Cliente",
     # Los 'Unnamed' los detectamos con regex, no es necesario listarlos todos
 ]
 # Permite override por variable de entorno (separado por comas)
@@ -27,7 +27,7 @@ TARGETS_NORM = set(norm(t) for t in TARGETS)
 
 # --- Params de ruta/lectura ---
 BASE_PREFIX = os.getenv("BASE_PREFIX", "busint/safetti/input")
-JOB_SUBPATH = os.getenv("JOB_SUBPATH", "Compañia 1/5. Ventas/04. Ventas por conceptos-Gerencia")
+JOB_SUBPATH = os.getenv("JOB_SUBPATH", "Compañia 1/3. Cuentas por Cobrar/01. Cartera Nacional")
 
 # Hojas: ALL para recorrer todas; o pasa un nombre/índice concreto
 SHEET_SELECTOR = os.getenv("SHEET_NAME", "ALL")  # "ALL" | "0" | "Sheet1" ...
